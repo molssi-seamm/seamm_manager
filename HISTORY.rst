@@ -1,6 +1,15 @@
 =======
 History
 =======
+2026.12.19 -- Bugfix: updates removed the archives of pinned environment versions
+    * Where the SEAMM environment is stored as archives (ARC), an update keeps only the
+      newest three archives, whether or not their versions are pinned. A pinned
+      version is a rollback, and jobs stage its archive, not its folder, so rolling
+      back to it meant rebuilding the archive first. On ARC, updates on 2026-12-18 and
+      2026-12-19 removed the archives of two pinned versions. The archive of a pinned
+      version is now kept as long as the version is pinned; if the pins cannot be
+      read, no archive is removed.
+
 2026.11.20 -- Updates remove old environment versions
     * Each update builds a new version of the environment beside the current one,
       and nothing removed the old ones: 47 had piled up on ARC by 2026-11-20, 2.15
