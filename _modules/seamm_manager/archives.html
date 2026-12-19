@@ -4,11 +4,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>seamm_manager.archives &#8212; SEAMM Manager Step 2026.11.20 documentation</title>
+    <title>seamm_manager.archives &#8212; SEAMM Manager Step 2026.12.19 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../../_static/documentation_options.js?v=8ac94872"></script>
+    <script src="../../_static/documentation_options.js?v=9738cb86"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -24,7 +24,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.11.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.archives</a></li> 
       </ul>
@@ -365,9 +365,13 @@
 
 <div class="viewcode-block" id="prune">
 <a class="viewcode-back" href="../../api/seamm_manager.html#seamm_manager.archives.prune">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">prune</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">KEEP</span><span class="p">,</span> <span class="n">min_age_days</span><span class="o">=</span><span class="n">MIN_AGE_DAYS</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">prune</span><span class="p">(</span>
+    <span class="n">root</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">KEEP</span><span class="p">,</span> <span class="n">min_age_days</span><span class="o">=</span><span class="n">MIN_AGE_DAYS</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">keep_stamps</span><span class="o">=</span><span class="p">()</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Remove old versions of the archive `name`, keeping the current one, the</span>
-<span class="sd">    newest `keep`, and any younger than `min_age_days`. Returns the removed paths."""</span>
+<span class="sd">    newest `keep`, any younger than `min_age_days`, and those whose stamp is in</span>
+<span class="sd">    `keep_stamps` (e.g. the pinned versions of the SEAMM environment, so that a</span>
+<span class="sd">    pinned rollback can still be staged). Returns the removed paths."""</span>
     <span class="n">directory</span> <span class="o">=</span> <span class="n">archive_dir</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
     <span class="n">current</span> <span class="o">=</span> <span class="n">current_archive</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
     <span class="c1"># Only &lt;name&gt;-&lt;stamp&gt;.tar: seamm-lammps must not match seamm-lammps-xnn0240-...</span>
@@ -387,6 +391,8 @@
         <span class="k">if</span> <span class="p">(</span><span class="n">now</span> <span class="o">-</span> <span class="n">archive</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span><span class="p">)</span> <span class="o">/</span> <span class="mi">86400</span> <span class="o">&lt;</span> <span class="n">min_age_days</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="n">stem</span> <span class="o">=</span> <span class="n">_stem</span><span class="p">(</span><span class="n">archive</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">stem</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="p">:]</span> <span class="ow">in</span> <span class="n">keep_stamps</span><span class="p">:</span>
+            <span class="k">continue</span>
         <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">directory</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">.*"</span><span class="p">):</span>
             <span class="n">removed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">dry_run</span><span class="p">:</span>
@@ -424,7 +430,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.11.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.archives</a></li> 
       </ul>

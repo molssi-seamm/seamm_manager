@@ -4,11 +4,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>seamm_manager.venv_archives &#8212; SEAMM Manager Step 2026.11.20 documentation</title>
+    <title>seamm_manager.venv_archives &#8212; SEAMM Manager Step 2026.12.19 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../../_static/documentation_options.js?v=8ac94872"></script>
+    <script src="../../_static/documentation_options.js?v=9738cb86"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -24,7 +24,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.11.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.venv_archives</a></li> 
       </ul>
@@ -558,9 +558,29 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_prune</span><span class="p">():</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_pinned_versions</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""The names of the pinned versions of the SEAMM environment."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">versions</span>
+
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">removed</span> <span class="o">=</span> <span class="n">archives</span><span class="o">.</span><span class="n">prune</span><span class="p">(</span><span class="n">_root</span><span class="p">(),</span> <span class="n">NAME</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">name</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">my</span><span class="o">.</span><span class="n">uv</span><span class="o">.</span><span class="n">versions</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">versions</span><span class="o">.</span><span class="n">pin_info</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="p">}</span>
+    <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not read the pins of the environment versions: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_prune</span><span class="p">():</span>
+    <span class="c1"># The archive of a pinned version is kept with it: a pinned version is a</span>
+    <span class="c1"># rollback, and jobs stage the archive, not the folder.</span>
+    <span class="n">pinned</span> <span class="o">=</span> <span class="n">_pinned_versions</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">pinned</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>  <span class="c1"># better to keep every archive than to remove a pinned one</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">removed</span> <span class="o">=</span> <span class="n">archives</span><span class="o">.</span><span class="n">prune</span><span class="p">(</span><span class="n">_root</span><span class="p">(),</span> <span class="n">NAME</span><span class="p">,</span> <span class="n">keep_stamps</span><span class="o">=</span><span class="n">pinned</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not prune the old archives: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">return</span>
@@ -598,7 +618,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.11.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.venv_archives</a></li> 
       </ul>
