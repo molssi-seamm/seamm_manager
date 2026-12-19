@@ -317,3 +317,20 @@ def test_update_leaves_a_hand_built_environment_alone(
     assert calls == []
     assert archives.current_archive(root, "my-own-mopac") is None
     assert "was not created by SEAMM" in capsys.readouterr().out
+
+
+def test_prune_keeps_the_stamps_asked_for(root, tmp_path):
+    src = tmp_path / "a.tar"
+    src.write_bytes(b"x")
+    stamps = [f"2026-11-0{d}T00-00-00" for d in range(1, 6)]
+    for s in stamps:
+        archives.publish(root, "seamm-venv", src, "", "h", stamp=s)
+    old = time.time() - 10 * 86400
+    for p in (root / "env-archives").iterdir():
+        if not p.is_symlink():
+            os.utime(p, (old, old))
+    removed = archives.prune(root, "seamm-venv", keep=3, keep_stamps={stamps[0]})
+    assert sorted({p.name.split(".")[0] for p in removed}) == [
+        "seamm-venv-2026-11-02T00-00-00"
+    ]
+    assert (root / "env-archives" / f"seamm-venv-{stamps[0]}.tar").exists()

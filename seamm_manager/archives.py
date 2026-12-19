@@ -283,9 +283,13 @@ def queue_setup_line(root):
     return f"export CONDA_EXE={Path(root).expanduser() / 'bin' / WRAPPER}"
 
 
-def prune(root, name, keep=KEEP, min_age_days=MIN_AGE_DAYS, dry_run=False):
+def prune(
+    root, name, keep=KEEP, min_age_days=MIN_AGE_DAYS, dry_run=False, keep_stamps=()
+):
     """Remove old versions of the archive `name`, keeping the current one, the
-    newest `keep`, and any younger than `min_age_days`. Returns the removed paths."""
+    newest `keep`, any younger than `min_age_days`, and those whose stamp is in
+    `keep_stamps` (e.g. the pinned versions of the SEAMM environment, so that a
+    pinned rollback can still be staged). Returns the removed paths."""
     directory = archive_dir(root)
     current = current_archive(root, name)
     # Only <name>-<stamp>.tar: seamm-lammps must not match seamm-lammps-xnn0240-...
@@ -305,6 +309,8 @@ def prune(root, name, keep=KEEP, min_age_days=MIN_AGE_DAYS, dry_run=False):
         if (now - archive.stat().st_mtime) / 86400 < min_age_days:
             continue
         stem = _stem(archive)
+        if stem[len(name) + 1 :] in keep_stamps:
+            continue
         for path in directory.glob(f"{stem}.*"):
             removed.append(path)
             if not dry_run:

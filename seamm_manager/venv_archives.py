@@ -475,9 +475,29 @@ def unpack_current(force=False):
     return versions.switch(target, force=force)
 
 
-def _prune():
+def _pinned_versions():
+    """The names of the pinned versions of the SEAMM environment."""
+    from . import versions
+
     try:
-        removed = archives.prune(_root(), NAME)
+        return {
+            name
+            for name, path in my.uv.versions()
+            if versions.pin_info(path) is not None
+        }
+    except OSError as e:
+        logger.warning(f"Could not read the pins of the environment versions: {e}")
+        return None
+
+
+def _prune():
+    # The archive of a pinned version is kept with it: a pinned version is a
+    # rollback, and jobs stage the archive, not the folder.
+    pinned = _pinned_versions()
+    if pinned is None:
+        return  # better to keep every archive than to remove a pinned one
+    try:
+        removed = archives.prune(_root(), NAME, keep_stamps=pinned)
     except OSError as e:
         logger.warning(f"Could not prune the old archives: {e}")
         return

@@ -284,3 +284,33 @@ def test_stage_script(root, tmp_path):
     archives.publish(root, "seamm-venv", bad, "", "h", stamp="2026-11-08T13-00-00")
     p = stage()
     assert p.returncode == 1 and "FAILED" in p.stderr and "VENV=" not in p.stdout
+
+
+def test_prune_keeps_the_archives_of_pinned_versions(root, tmp_path):
+    """A pinned version is a rollback: its archive, which jobs stage, stays too
+    (ARC, 2026-12-18/19: pinned versions lost their archives)."""
+    import time
+
+    versioned(root, name="2026-12-01T00-00-00")
+    src = tmp_path / "a.tar"
+    src.write_bytes(b"x")
+    stamps = [f"2026-12-0{d}T00-00-00" for d in range(1, 7)]
+    for s in stamps[1:]:
+        make_venv(root / "venvs" / s)
+    for s in stamps:
+        archives.publish(root, venv_archives.NAME, src, "", "h", stamp=s)
+    old = time.time() - 10 * 86400
+    for p in archives.archive_dir(root).iterdir():
+        if not p.is_symlink():
+            os.utime(p, (old, old))
+    versions.pin(root / "venvs" / stamps[1], reason="rollback")
+
+    venv_archives._prune()
+
+    left = sorted(
+        p.name
+        for p in archives.archive_dir(root).iterdir()
+        if p.suffix == ".tar" and not p.is_symlink()
+    )
+    # The newest three, and the pinned one; not the others
+    assert left == [f"seamm-venv-{s}.tar" for s in (stamps[1], *stamps[3:])]
