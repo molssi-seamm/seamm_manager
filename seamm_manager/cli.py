@@ -9,6 +9,7 @@ from . import datastore
 from . import environment
 from . import flowcharts
 from . import install
+from . import job_archive
 from . import services
 from . import show
 from . import uninstall
@@ -37,6 +38,7 @@ def setup(parser):
     environment.setup(subparser)
     flowcharts.setup(subparser)
     install.setup(subparser)
+    job_archive.setup(subparser)
     show.setup(subparser)
     uninstall.setup(subparser)
     update.setup(subparser)
