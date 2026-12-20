@@ -1,6 +1,11 @@
 =======
 History
 =======
+2026.12.20.1 -- Internal: unarchive-job uses the shared code
+    * ``seamm-manager unarchive-job`` now restores a job's archived iterations with
+      ``seamm_util.job_files.unarchive``, the same code that resuming a job uses,
+      rather than a copy of its own. Needs seamm-util 2026.12.20.
+
 2026.12.20 -- Archive the iterations of finished jobs' loops
     * New command ``seamm-manager archive-jobs``: in each finished job, the
       iterations of each loop that succeeded are packed into one
