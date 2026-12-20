@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.20 documentation</title>
+    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.20.1 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../_static/documentation_options.js?v=bd830c5c"></script>
+    <script src="../_static/documentation_options.js?v=3e5a4ecb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" accesskey="U">seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>
@@ -1705,20 +1705,15 @@ not looked into: they go into the zip whole.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_job">
 <span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_job"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_job" title="Link to this definition">¶</a></dt>
-<dd><p>Restore the folders of every zip in a job, check them, then delete the
-zips. Returns the number of files restored.</p>
+<dd><p>Restore the folders of every zip in a job, then delete the zips. Returns the
+number of files restored. The same as resuming a job does
+(<code class="docutils literal notranslate"><span class="pre">seamm_util.job_files.unarchive</span></code>).</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_job_cli">
 <span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_job_cli</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_job_cli"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_job_cli" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_loop">
-<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_loop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_loop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_loop" title="Link to this definition">¶</a></dt>
-<dd><p>Extract a loop folder’s zip, keeping any real file of the same name.</p>
-</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="seamm_manager.job_archive.why_not_archived">
@@ -3969,7 +3964,6 @@ The installer/updater for SEAMM.</p>
 <li><a class="reference internal" href="#seamm_manager.job_archive.setup"><code class="docutils literal notranslate"><span class="pre">setup()</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_job"><code class="docutils literal notranslate"><span class="pre">unarchive_job()</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_job_cli"><code class="docutils literal notranslate"><span class="pre">unarchive_job_cli()</span></code></a></li>
-<li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_loop"><code class="docutils literal notranslate"><span class="pre">unarchive_loop()</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.why_not_archived"><code class="docutils literal notranslate"><span class="pre">why_not_archived()</span></code></a></li>
 </ul>
 </li>
@@ -4277,7 +4271,7 @@ The installer/updater for SEAMM.</p>
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" >seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>
