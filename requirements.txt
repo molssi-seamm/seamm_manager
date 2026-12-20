@@ -6,6 +6,6 @@ psutil
 pmw
 pyyaml
 requests
-seamm-util
+seamm-util>=2026.12.19
 seamm-widgets
 tabulate

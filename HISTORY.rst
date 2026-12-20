@@ -1,6 +1,25 @@
 =======
 History
 =======
+2026.12.20 -- Archive the iterations of finished jobs' loops
+    * New command ``seamm-manager archive-jobs``: in each finished job, the
+      iterations of each loop that succeeded are packed into one
+      ``seamm_iterations.zip`` in the loop's folder, and their folders deleted once
+      the zip has been checked against the files (every file a member with its size,
+      every member's checksum). A loop of 2,000 iterations goes from about 350,000
+      files and folders to one file. The WebUI and ``seamm-job-files`` show the
+      members as if they were still in the folder.
+    * Failed iterations stay folders; the loops inside them are archived the same
+      way. A loop inside an archived iteration goes into the same zip, and a zip is
+      never put inside another. The iterations are found from the Loop step's
+      ``iteration.out`` and ``stderr.out``, not from their names.
+    * Only jobs that are finished, both in ``job_data.json`` and in the datastore,
+      are archived. ``--project``, ``--jobs`` and ``--exclude`` choose the jobs;
+      ``--dry-run`` reports what would be archived. An interrupted run is finished
+      by running it again.
+    * New command ``seamm-manager unarchive-job <id>`` restores the folders, with
+      their times and permissions.
+
 2026.12.19 -- Bugfix: updates removed the archives of pinned environment versions
     * Where the SEAMM environment is stored as archives (ARC), an update keeps only the
       newest three archives, whether or not their versions are pinned. A pinned
