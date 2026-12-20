@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>History &#8212; SEAMM Manager Step 2026.12.19 documentation</title>
+    <title>History &#8212; SEAMM Manager Step 2026.12.20 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/classic.css?v=2bf1fcf8" />
     
-    <script src="_static/documentation_options.js?v=9738cb86"></script>
+    <script src="_static/documentation_options.js?v=bd830c5c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -29,7 +29,7 @@
         <li class="right" >
           <a href="developer_guide/campaigns/2026-09-27/index.html" title="2026-09-27 – Several SEAMM installations side by side"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">History</a></li> 
       </ul>
     </div>  
@@ -42,6 +42,26 @@
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading">¶</a></h1>
 <dl class="simple">
+<dt>2026.12.20 – Archive the iterations of finished jobs’ loops</dt><dd><ul class="simple">
+<li><p>New command <code class="docutils literal notranslate"><span class="pre">seamm-manager</span> <span class="pre">archive-jobs</span></code>: in each finished job, the
+iterations of each loop that succeeded are packed into one
+<code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code> in the loop’s folder, and their folders deleted once
+the zip has been checked against the files (every file a member with its size,
+every member’s checksum). A loop of 2,000 iterations goes from about 350,000
+files and folders to one file. The WebUI and <code class="docutils literal notranslate"><span class="pre">seamm-job-files</span></code> show the
+members as if they were still in the folder.</p></li>
+<li><p>Failed iterations stay folders; the loops inside them are archived the same
+way. A loop inside an archived iteration goes into the same zip, and a zip is
+never put inside another. The iterations are found from the Loop step’s
+<code class="docutils literal notranslate"><span class="pre">iteration.out</span></code> and <code class="docutils literal notranslate"><span class="pre">stderr.out</span></code>, not from their names.</p></li>
+<li><p>Only jobs that are finished, both in <code class="docutils literal notranslate"><span class="pre">job_data.json</span></code> and in the datastore,
+are archived. <code class="docutils literal notranslate"><span class="pre">--project</span></code>, <code class="docutils literal notranslate"><span class="pre">--jobs</span></code> and <code class="docutils literal notranslate"><span class="pre">--exclude</span></code> choose the jobs;
+<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code> reports what would be archived. An interrupted run is finished
+by running it again.</p></li>
+<li><p>New command <code class="docutils literal notranslate"><span class="pre">seamm-manager</span> <span class="pre">unarchive-job</span> <span class="pre">&lt;id&gt;</span></code> restores the folders, with
+their times and permissions.</p></li>
+</ul>
+</dd>
 <dt>2026.12.19 – Bugfix: updates removed the archives of pinned environment versions</dt><dd><ul class="simple">
 <li><p>Where the SEAMM environment is stored as archives (ARC), an update keeps only the
 newest three archives, whether or not their versions are pinned. A pinned
@@ -625,7 +645,7 @@ plug-ins’ own installers working inside the new environment.</p></li>
         <li class="right" >
           <a href="developer_guide/campaigns/2026-09-27/index.html" title="2026-09-27 – Several SEAMM installations side by side"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">History</a></li> 
       </ul>
     </div>

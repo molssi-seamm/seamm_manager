@@ -108,6 +108,14 @@ seamm\_manager.installer\_base module
    :show-inheritance:
    :undoc-members:
 
+seamm\_manager.job\_archive module
+----------------------------------
+
+.. automodule:: seamm_manager.job_archive
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 seamm\_manager.linux module
 ---------------------------
 

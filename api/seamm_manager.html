@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.19 documentation</title>
+    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.20 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../_static/documentation_options.js?v=9738cb86"></script>
+    <script src="../_static/documentation_options.js?v=bd830c5c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" accesskey="U">seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>
@@ -1550,6 +1550,180 @@ keeps the codes up to date.</p>
 <dd><p>Whether conda’s history says a SEAMM installer created the environment at
 <code class="docutils literal notranslate"><span class="pre">prefix</span></code>: its first command is <code class="docutils literal notranslate"><span class="pre">conda</span> <span class="pre">env</span> <span class="pre">create</span> <span class="pre">...</span> <span class="pre">--file</span>
 <span class="pre">seamm-&lt;step&gt;.yml</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> when the history cannot be read.</p>
+</dd></dl>
+
+</section>
+<section id="module-seamm_manager.job_archive">
+<span id="seamm-manager-job-archive-module"></span><h2>seamm_manager.job_archive module<a class="headerlink" href="#module-seamm_manager.job_archive" title="Link to this heading">¶</a></h2>
+<p>Archive the iterations of finished jobs’ loops, one zip per loop folder.</p>
+<p>A loop leaves one folder per iteration, and a long loop leaves hundreds of thousands
+of small files. Once a job has finished, the iterations of each loop that succeeded
+are packed into <code class="docutils literal notranslate"><span class="pre">&lt;loop</span> <span class="pre">folder&gt;/seamm_iterations.zip</span></code> and their folders deleted.
+The members are paths relative to the loop folder, and every SEAMM reader
+(<code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>) shows them as if they were still in that folder.</p>
+<p>The rules (see the design in job-archive-plan.md):</p>
+<ul class="simple">
+<li><p>A loop’s iterations are found from what the Loop step writes, never from their
+names: an iteration folder holds <code class="docutils literal notranslate"><span class="pre">iteration.out</span></code>, and a failed one also
+<code class="docutils literal notranslate"><span class="pre">stderr.out</span></code>.</p></li>
+<li><p>The zip is made at the outermost loop: a successful iteration goes into it
+whole, with the iterations of any loop inside it.</p></li>
+<li><p>A failed iteration stays a folder, and the loops inside it are archived the
+same way.</p></li>
+<li><p>A zip never holds another: an inner <code class="docutils literal notranslate"><span class="pre">seamm_iterations.zip</span></code> found in an
+iteration being packed has its members copied in, under its folder.</p></li>
+<li><p>Each path is in one place: a real folder, or the zip of the nearest real folder
+above it. Nothing is deleted until the new zip has been checked against the
+files it replaces.</p></li>
+</ul>
+<dl class="py data">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.ARCHIVE_STATES">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">ARCHIVE_STATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('finished',)</span></span><a class="headerlink" href="#seamm_manager.job_archive.ARCHIVE_STATES" title="Link to this definition">¶</a></dt>
+<dd><p>The states of jobs that are archived; jobs that may be resumed (error, killed)
+wait until a resume can unpack them.</p>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.ArchiveError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">ArchiveError</span></span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#ArchiveError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.ArchiveError" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code></p>
+<p>A loop folder could not be archived; nothing in it was changed.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.ESTIMATED_RATIO">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">ESTIMATED_RATIO</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.0</span></span><a class="headerlink" href="#seamm_manager.job_archive.ESTIMATED_RATIO" title="Link to this definition">¶</a></dt>
+<dd><p>3.0)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A rough compression ratio for the estimate in a dry run (Hydrocarbons</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.LoopResult">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">LoopResult</span></span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#LoopResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.LoopResult" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#seamm_manager.job_archive.Totals" title="seamm_manager.job_archive.Totals"><code class="xref py py-class docutils literal notranslate"><span class="pre">Totals</span></code></a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.Totals">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">Totals</span></span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#Totals"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.Totals" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>What was, or would be, archived.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.Totals.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#Totals.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.Totals.add" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.Totals.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dry_run</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#Totals.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.Totals.describe" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.archive_job">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">archive_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#archive_job"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.archive_job" title="Link to this definition">¶</a></dt>
+<dd><p>Archive every loop of one job. Returns the totals.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.archive_jobs">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">archive_jobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">jobs_root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">projects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#archive_jobs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.archive_jobs" title="Link to this definition">¶</a></dt>
+<dd><p>Archive the loops of the finished jobs chosen. Returns 0, or 1 on errors.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.archive_jobs_cli">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">archive_jobs_cli</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#archive_jobs_cli"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.archive_jobs_cli" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.archive_loop">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">archive_loop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#archive_loop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.archive_loop" title="Link to this definition">¶</a></dt>
+<dd><p>Pack the given iteration folders of one loop folder into its zip, check
+the zip, then delete the folders.</p>
+<p>An existing zip (from an interrupted run, or one made at the end of the loop)
+is copied and added to. An iteration that is both a folder and in the zip is
+checked against the zip and, if it matches, only deleted.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.datastore_states">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">datastore_states</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">jobs_root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#datastore_states"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.datastore_states" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{job</span> <span class="pre">id:</span> <span class="pre">status}</span></code> from the datastore, read only; {} if there is none.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.find_job_directories">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">find_job_directories</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">jobs_root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">projects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#find_job_directories"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.find_job_directories" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{job</span> <span class="pre">id:</span> <span class="pre">directory}</span></code> of the job directories under <code class="docutils literal notranslate"><span class="pre">&lt;Jobs&gt;/projects</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.find_loop_folders">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">find_loop_folders</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#find_loop_folders"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.find_loop_folders" title="Link to this definition">¶</a></dt>
+<dd><p>The outermost loop folders under a job directory, as <code class="docutils literal notranslate"><span class="pre">(folder,</span> <span class="pre">iterations,</span>
+<span class="pre">failed)</span></code>, and those inside failed iterations, outermost first.</p>
+<p>A loop folder is one with iteration folders in it. Successful iterations are
+not looked into: they go into the zip whole.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.is_failed">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">is_failed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#is_failed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.is_failed" title="Link to this definition">¶</a></dt>
+<dd><p>Whether a loop iteration failed: the Loop step writes its error to stderr.out</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.is_iteration">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">is_iteration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#is_iteration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.is_iteration" title="Link to this definition">¶</a></dt>
+<dd><p>Whether a folder is a loop iteration: the Loop step writes iteration.out.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.parse_ids">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">parse_ids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#parse_ids"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.parse_ids" title="Link to this definition">¶</a></dt>
+<dd><p>The set of job ids in text such as ‘335-1220,1300’.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.read_job_data">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">read_job_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#read_job_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.read_job_data" title="Link to this definition">¶</a></dt>
+<dd><p>A job’s job_data.json, or None.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.setup">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">setup</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parser</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#setup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.setup" title="Link to this definition">¶</a></dt>
+<dd><p>Define the archive-jobs and unarchive-job commands.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_job">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_job</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_job"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_job" title="Link to this definition">¶</a></dt>
+<dd><p>Restore the folders of every zip in a job, check them, then delete the
+zips. Returns the number of files restored.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_job_cli">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_job_cli</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_job_cli"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_job_cli" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.unarchive_loop">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">unarchive_loop</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#unarchive_loop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.unarchive_loop" title="Link to this definition">¶</a></dt>
+<dd><p>Extract a loop folder’s zip, keeping any real file of the same name.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.why_not_archived">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">why_not_archived</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">states</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#why_not_archived"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.why_not_archived" title="Link to this definition">¶</a></dt>
+<dd><p>Why a job is left alone, or None if it can be archived.</p>
 </dd></dl>
 
 </section>
@@ -3771,6 +3945,34 @@ The installer/updater for SEAMM.</p>
 <li><a class="reference internal" href="#seamm_manager.installer_base.environment_created_by_seamm"><code class="docutils literal notranslate"><span class="pre">environment_created_by_seamm()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#module-seamm_manager.job_archive">seamm_manager.job_archive module</a><ul>
+<li><a class="reference internal" href="#seamm_manager.job_archive.ARCHIVE_STATES"><code class="docutils literal notranslate"><span class="pre">ARCHIVE_STATES</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.ArchiveError"><code class="docutils literal notranslate"><span class="pre">ArchiveError</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.ESTIMATED_RATIO"><code class="docutils literal notranslate"><span class="pre">ESTIMATED_RATIO</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.LoopResult"><code class="docutils literal notranslate"><span class="pre">LoopResult</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.Totals"><code class="docutils literal notranslate"><span class="pre">Totals</span></code></a><ul>
+<li><a class="reference internal" href="#seamm_manager.job_archive.Totals.add"><code class="docutils literal notranslate"><span class="pre">Totals.add()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.Totals.describe"><code class="docutils literal notranslate"><span class="pre">Totals.describe()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.archive_job"><code class="docutils literal notranslate"><span class="pre">archive_job()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.archive_jobs"><code class="docutils literal notranslate"><span class="pre">archive_jobs()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.archive_jobs_cli"><code class="docutils literal notranslate"><span class="pre">archive_jobs_cli()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.archive_loop"><code class="docutils literal notranslate"><span class="pre">archive_loop()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.datastore_states"><code class="docutils literal notranslate"><span class="pre">datastore_states()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.find_job_directories"><code class="docutils literal notranslate"><span class="pre">find_job_directories()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.find_loop_folders"><code class="docutils literal notranslate"><span class="pre">find_loop_folders()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.is_failed"><code class="docutils literal notranslate"><span class="pre">is_failed()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.is_iteration"><code class="docutils literal notranslate"><span class="pre">is_iteration()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.parse_ids"><code class="docutils literal notranslate"><span class="pre">parse_ids()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.read_job_data"><code class="docutils literal notranslate"><span class="pre">read_job_data()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.setup"><code class="docutils literal notranslate"><span class="pre">setup()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_job"><code class="docutils literal notranslate"><span class="pre">unarchive_job()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_job_cli"><code class="docutils literal notranslate"><span class="pre">unarchive_job_cli()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.unarchive_loop"><code class="docutils literal notranslate"><span class="pre">unarchive_loop()</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.why_not_archived"><code class="docutils literal notranslate"><span class="pre">why_not_archived()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#module-seamm_manager.linux">seamm_manager.linux module</a><ul>
 <li><a class="reference internal" href="#seamm_manager.linux.ServiceManager"><code class="docutils literal notranslate"><span class="pre">ServiceManager</span></code></a><ul>
 <li><a class="reference internal" href="#seamm_manager.linux.ServiceManager.create"><code class="docutils literal notranslate"><span class="pre">ServiceManager.create()</span></code></a></li>
@@ -4075,7 +4277,7 @@ The installer/updater for SEAMM.</p>
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.19 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" >seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>
