@@ -24,7 +24,6 @@ The rules (see the design in job-archive-plan.md):
   files it replaces.
 """
 
-import datetime
 import fcntl
 import json
 import os
@@ -36,7 +35,7 @@ import stat
 import time
 import zipfile
 
-from seamm_util.job_files import ARCHIVE_NAME
+from seamm_util.job_files import ARCHIVE_NAME, unarchive
 
 from . import my
 
@@ -584,52 +583,7 @@ def _fsync(path):
 
 
 def unarchive_job(directory, report=print):
-    """Restore the folders of every zip in a job, check them, then delete the
-    zips. Returns the number of files restored."""
-    directory = Path(directory)
-    n = 0
-    zips = sorted(directory.rglob(ARCHIVE_NAME), key=lambda p: len(p.parts))
-    for zip_path in zips:
-        n += unarchive_loop(zip_path.parent)
-    return n
-
-
-def unarchive_loop(folder):
-    """Extract a loop folder's zip, keeping any real file of the same name."""
-    folder = Path(folder)
-    zip_path = folder / ARCHIVE_NAME
-    n = 0
-    with zipfile.ZipFile(zip_path) as zf:
-        infos = zf.infolist()
-        for info in infos:
-            if not _safe(info.filename):
-                raise ArchiveError(f"{zip_path} has an unsafe member '{info.filename}'")
-        for info in infos:
-            target = folder / info.filename
-            if info.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            if target.exists():
-                continue  # a real file wins
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp = target.with_name(target.name + ".unarchiving")
-            with zf.open(info) as source, open(tmp, "wb") as out:
-                shutil.copyfileobj(source, out, 1 << 20)
-            mode = (info.external_attr >> 16) & 0o7777
-            if mode:
-                os.chmod(tmp, mode)
-            when = datetime.datetime(*info.date_time).timestamp()
-            os.utime(tmp, (when, when))
-            if tmp.stat().st_size != info.file_size:
-                raise ArchiveError(f"{target} was not restored whole")
-            os.replace(tmp, target)
-            n += 1
-        # Folders' times, deepest first, after their contents
-        for info in sorted(
-            (i for i in infos if i.is_dir()), key=lambda i: -i.filename.count("/")
-        ):
-            when = datetime.datetime(*info.date_time).timestamp()
-            os.utime(folder / info.filename, (when, when))
-    _fsync(folder)
-    zip_path.unlink()
-    return n
+    """Restore the folders of every zip in a job, then delete the zips. Returns the
+    number of files restored. The same as resuming a job does
+    (``seamm_util.job_files.unarchive``)."""
+    return unarchive(directory)
