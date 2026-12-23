@@ -1,6 +1,18 @@
 =======
 History
 =======
+2026.12.23 -- archive-jobs also archives failed and killed jobs
+    * ``seamm-manager archive-jobs`` now archives the loops of jobs that failed
+      (error) or were killed, as well as finished ones. Resuming such a job restores
+      its archived iterations first (seamm-exec 2026.12.20 and later); tested with a
+      job killed in a serial loop with a nested loop, and one killed in a parallel
+      loop: both resumed where they stopped and gave the same results as a run that
+      was not interrupted.
+    * A killed job is recognized from the datastore: its job_data.json still says
+      'started', since the job was stopped before it could record its end. Before,
+      killed jobs were skipped silently for that reason. Without the datastore, a job
+      whose job_data.json says 'started' is left alone, as it may be running.
+
 2026.12.20.1 -- Internal: unarchive-job uses the shared code
     * ``seamm-manager unarchive-job`` now restores a job's archived iterations with
       ``seamm_util.job_files.unarchive``, the same code that resuming a job uses,
