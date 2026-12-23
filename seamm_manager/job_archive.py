@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 
-"""Archive the iterations of finished jobs' loops, one zip per loop folder.
+"""Archive the iterations of stopped jobs' loops, one zip per loop folder.
 
 A loop leaves one folder per iteration, and a long loop leaves hundreds of thousands
-of small files. Once a job has finished, the iterations of each loop that succeeded
-are packed into ``<loop folder>/seamm_iterations.zip`` and their folders deleted.
-The members are paths relative to the loop folder, and every SEAMM reader
-(``seamm_util.job_files``) shows them as if they were still in that folder.
+of small files. Once a job has stopped (finished, failed or killed), the iterations of
+each loop that succeeded are packed into ``<loop folder>/seamm_iterations.zip`` and
+their folders deleted. The members are paths relative to the loop folder, and every
+SEAMM reader (``seamm_util.job_files``) shows them as if they were still in that
+folder.
 
 The rules (see the design in job-archive-plan.md):
 
@@ -22,6 +23,8 @@ The rules (see the design in job-archive-plan.md):
 * Each path is in one place: a real folder, or the zip of the nearest real folder
   above it. Nothing is deleted until the new zip has been checked against the
   files it replaces.
+* A job that failed or was killed can still be resumed: resuming restores its
+  archived iterations first (seamm-exec 2026.12.20 and later).
 """
 
 import fcntl
@@ -42,9 +45,12 @@ from . import my
 PARTIAL = ARCHIVE_NAME + ".partial"
 ITERATION_MARKER = "iteration.out"
 FAILED_MARKER = "stderr.out"
-#: The states of jobs that are archived; jobs that may be resumed (error, killed)
-#: wait until a resume can unpack them.
-ARCHIVE_STATES = ("finished",)
+#: The states of jobs that are archived. Resuming a job that failed or was killed
+#: restores its archived iterations first (seamm-exec 2026.12.20 and later).
+ARCHIVE_STATES = ("finished", "error", "killed")
+#: The states job_data.json of a killed job may still have: the job was stopped
+#: before it could record its end, so only the datastore knows it was killed.
+KILLED_JOB_DATA_STATES = ("submitted", "started", "running")
 #: A rough compression ratio for the estimate in a dry run (Hydrocarbons: 3.0)
 ESTIMATED_RATIO = 3.0
 
@@ -63,7 +69,8 @@ def setup(parser):
     tmp = parser.add_parser(
         "archive-jobs",
         help=(
-            "Pack the successful iterations of finished jobs' loops into one zip "
+            "Pack the successful iterations of the loops of stopped (finished, "
+            "failed or killed) jobs into one zip "
             "per loop folder, and delete their folders once the zip is checked."
         ),
     )
@@ -232,22 +239,31 @@ def datastore_states(jobs_root):
 
 
 def why_not_archived(job_id, directory, states):
-    """Why a job is left alone, or None if it can be archived."""
+    """Why a job is left alone, or None if it can be archived.
+
+    A job is archived when it has stopped: finished, failed (error) or killed, both
+    in its job_data.json and in the datastore. A killed job's job_data.json may
+    still say it is running, since the job was stopped before it could record its
+    end; the datastore's 'killed' is enough for it.
+    """
     data = read_job_data(directory)
     if data is None:
         return "no readable job_data.json"
     state = data.get("state")
+    stored = states.get(job_id) if states else None
+    if stored == "killed" and state in KILLED_JOB_DATA_STATES:
+        return None
     if state not in ARCHIVE_STATES:
         return f"its state is '{state}'"
-    if states and states.get(job_id) not in ARCHIVE_STATES:
-        return f"the datastore says '{states.get(job_id)}'"
+    if states and stored not in ARCHIVE_STATES:
+        return f"the datastore says '{stored}'"
     return None
 
 
 def archive_jobs(
     jobs_root, projects=None, jobs=None, exclude=(), dry_run=False, report=print
 ):
-    """Archive the loops of the finished jobs chosen. Returns 0, or 1 on errors."""
+    """Archive the loops of the stopped jobs chosen. Returns 0, or 1 on errors."""
     jobs_root = Path(jobs_root)
     directories = find_job_directories(jobs_root, projects=projects, jobs=jobs)
     states = datastore_states(jobs_root)
@@ -277,7 +293,7 @@ def archive_jobs(
     if totals.n_loops > 0:
         report(f"All: {totals.describe(dry_run)}")
     else:
-        report("No finished job had loop iterations to archive.")
+        report("No stopped job had loop iterations to archive.")
     return status
 
 

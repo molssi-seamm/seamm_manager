@@ -255,13 +255,19 @@ def test_unarchive_restores_the_folders(jobs_root):
     assert (job / "7" / "iter_2" / "6").is_dir()
 
 
-def test_only_finished_jobs_are_archived(tmp_path):
+def test_stopped_jobs_are_archived(tmp_path):
+    """Finished, failed and killed jobs are archived; waiting or running ones are
+    not. A killed job's job_data.json may still say 'started'."""
     root = tmp_path / "Jobs"
     for job_id, state in (
         (1, "finished"),
         (2, "running"),
         (3, "error"),
         (4, "finished"),
+        (6, "started"),
+        (7, "killed"),
+        (8, "started"),
+        (9, "finished"),
     ):
         make_job(root, job_id, state=state)
     make_job(root, 5, project="Other")
@@ -275,28 +281,47 @@ def test_only_finished_jobs_are_archived(tmp_path):
             (3, "error"),
             (4, "submitted"),
             (5, "finished"),
+            (6, "killed"),
+            (7, "killed"),
+            (8, "started"),
+            (9, "kill"),
         ],
     )
     db.commit()
     db.close()
-    lines = []
-    assert archive_jobs(root, projects=["P"], exclude={1}, report=lines.append) == 0
-    for job_id in (1, 2, 3, 4):
-        archived = (
-            root / "projects" / "P" / f"Job_{job_id:06d}" / "7" / ARCHIVE_NAME
+
+    def archived(job_id, project="P"):
+        return (
+            root / "projects" / project / f"Job_{job_id:06d}" / "7" / ARCHIVE_NAME
         ).exists()
-        assert not archived, job_id
-    assert not (
-        root / "projects" / "Other" / "Job_000005" / "7" / ARCHIVE_NAME
-    ).exists()
 
     lines = []
-    archive_jobs(root, jobs={1, 2, 4, 5}, report=lines.append)
-    assert (root / "projects" / "P" / "Job_000001" / "7" / ARCHIVE_NAME).exists()
-    assert (root / "projects" / "Other" / "Job_000005" / "7" / ARCHIVE_NAME).exists()
+    assert archive_jobs(root, projects=["P"], exclude={1}, report=lines.append) == 0
+    assert [j for j in (1, 2, 3, 4, 6, 7, 8, 9) if archived(j)] == [3, 6, 7]
+    assert not archived(5, "Other")
+
+    lines = []
+    archive_jobs(root, jobs={1, 2, 4, 5, 8, 9}, report=lines.append)
+    assert archived(1)
+    assert archived(5, "Other")
     text = "\n".join(lines)
     assert "Job 2: skipped, its state is 'running'" in text
     assert "Job 4: skipped, the datastore says 'submitted'" in text
+    assert "Job 8: skipped, its state is 'started'" in text
+    assert "Job 9: skipped, the datastore says 'kill'" in text
+
+
+def test_a_started_job_without_a_datastore_is_left_alone(tmp_path):
+    """Without the datastore, a job_data.json that says 'started' could be a
+    running job, so it is not archived."""
+    root = tmp_path / "Jobs"
+    make_job(root, 1, state="started")
+    make_job(root, 2, state="killed")
+    lines = []
+    archive_jobs(root, jobs={1, 2}, report=lines.append)
+    assert "Job 1: skipped, its state is 'started'" in "\n".join(lines)
+    assert not (root / "projects" / "P" / "Job_000001" / "7" / ARCHIVE_NAME).exists()
+    assert (root / "projects" / "P" / "Job_000002" / "7" / ARCHIVE_NAME).exists()
 
 
 def test_the_command_line(tmp_path, monkeypatch, capsys):
