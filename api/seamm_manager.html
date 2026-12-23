@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.20.1 documentation</title>
+    <title>seamm_manager package &#8212; SEAMM Manager Step 2026.12.23 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../_static/documentation_options.js?v=3e5a4ecb"></script>
+    <script src="../_static/documentation_options.js?v=8a7b8636"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -33,7 +33,7 @@
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" accesskey="U">seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>
@@ -1555,12 +1555,13 @@ keeps the codes up to date.</p>
 </section>
 <section id="module-seamm_manager.job_archive">
 <span id="seamm-manager-job-archive-module"></span><h2>seamm_manager.job_archive module<a class="headerlink" href="#module-seamm_manager.job_archive" title="Link to this heading">¶</a></h2>
-<p>Archive the iterations of finished jobs’ loops, one zip per loop folder.</p>
+<p>Archive the iterations of stopped jobs’ loops, one zip per loop folder.</p>
 <p>A loop leaves one folder per iteration, and a long loop leaves hundreds of thousands
-of small files. Once a job has finished, the iterations of each loop that succeeded
-are packed into <code class="docutils literal notranslate"><span class="pre">&lt;loop</span> <span class="pre">folder&gt;/seamm_iterations.zip</span></code> and their folders deleted.
-The members are paths relative to the loop folder, and every SEAMM reader
-(<code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>) shows them as if they were still in that folder.</p>
+of small files. Once a job has stopped (finished, failed or killed), the iterations of
+each loop that succeeded are packed into <code class="docutils literal notranslate"><span class="pre">&lt;loop</span> <span class="pre">folder&gt;/seamm_iterations.zip</span></code> and
+their folders deleted. The members are paths relative to the loop folder, and every
+SEAMM reader (<code class="docutils literal notranslate"><span class="pre">seamm_util.job_files</span></code>) shows them as if they were still in that
+folder.</p>
 <p>The rules (see the design in job-archive-plan.md):</p>
 <ul class="simple">
 <li><p>A loop’s iterations are found from what the Loop step writes, never from their
@@ -1575,12 +1576,14 @@ iteration being packed has its members copied in, under its folder.</p></li>
 <li><p>Each path is in one place: a real folder, or the zip of the nearest real folder
 above it. Nothing is deleted until the new zip has been checked against the
 files it replaces.</p></li>
+<li><p>A job that failed or was killed can still be resumed: resuming restores its
+archived iterations first (seamm-exec 2026.12.20 and later).</p></li>
 </ul>
 <dl class="py data">
 <dt class="sig sig-object py" id="seamm_manager.job_archive.ARCHIVE_STATES">
-<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">ARCHIVE_STATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('finished',)</span></span><a class="headerlink" href="#seamm_manager.job_archive.ARCHIVE_STATES" title="Link to this definition">¶</a></dt>
-<dd><p>The states of jobs that are archived; jobs that may be resumed (error, killed)
-wait until a resume can unpack them.</p>
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">ARCHIVE_STATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('finished',</span> <span class="pre">'error',</span> <span class="pre">'killed')</span></span><a class="headerlink" href="#seamm_manager.job_archive.ARCHIVE_STATES" title="Link to this definition">¶</a></dt>
+<dd><p>The states of jobs that are archived. Resuming a job that failed or was killed
+restores its archived iterations first (seamm-exec 2026.12.20 and later).</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -1597,6 +1600,18 @@ wait until a resume can unpack them.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A rough compression ratio for the estimate in a dry run (Hydrocarbons</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="seamm_manager.job_archive.KILLED_JOB_DATA_STATES">
+<span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">KILLED_JOB_DATA_STATES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('submitted',</span> <span class="pre">'started',</span> <span class="pre">'running')</span></span><a class="headerlink" href="#seamm_manager.job_archive.KILLED_JOB_DATA_STATES" title="Link to this definition">¶</a></dt>
+<dd><p>the job was stopped
+before it could record its end, so only the datastore knows it was killed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The states job_data.json of a killed job may still have</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1633,7 +1648,7 @@ wait until a resume can unpack them.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="seamm_manager.job_archive.archive_jobs">
 <span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">archive_jobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">jobs_root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">projects</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">report</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#archive_jobs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.archive_jobs" title="Link to this definition">¶</a></dt>
-<dd><p>Archive the loops of the finished jobs chosen. Returns 0, or 1 on errors.</p>
+<dd><p>Archive the loops of the stopped jobs chosen. Returns 0, or 1 on errors.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1719,6 +1734,10 @@ number of files restored. The same as resuming a job does
 <dt class="sig sig-object py" id="seamm_manager.job_archive.why_not_archived">
 <span class="sig-prename descclassname"><span class="pre">seamm_manager.job_archive.</span></span><span class="sig-name descname"><span class="pre">why_not_archived</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">states</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/seamm_manager/job_archive.html#why_not_archived"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#seamm_manager.job_archive.why_not_archived" title="Link to this definition">¶</a></dt>
 <dd><p>Why a job is left alone, or None if it can be archived.</p>
+<p>A job is archived when it has stopped: finished, failed (error) or killed, both
+in its job_data.json and in the datastore. A killed job’s job_data.json may
+still say it is running, since the job was stopped before it could record its
+end; the datastore’s ‘killed’ is enough for it.</p>
 </dd></dl>
 
 </section>
@@ -3944,6 +3963,7 @@ The installer/updater for SEAMM.</p>
 <li><a class="reference internal" href="#seamm_manager.job_archive.ARCHIVE_STATES"><code class="docutils literal notranslate"><span class="pre">ARCHIVE_STATES</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.ArchiveError"><code class="docutils literal notranslate"><span class="pre">ArchiveError</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.ESTIMATED_RATIO"><code class="docutils literal notranslate"><span class="pre">ESTIMATED_RATIO</span></code></a></li>
+<li><a class="reference internal" href="#seamm_manager.job_archive.KILLED_JOB_DATA_STATES"><code class="docutils literal notranslate"><span class="pre">KILLED_JOB_DATA_STATES</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.LoopResult"><code class="docutils literal notranslate"><span class="pre">LoopResult</span></code></a></li>
 <li><a class="reference internal" href="#seamm_manager.job_archive.Totals"><code class="docutils literal notranslate"><span class="pre">Totals</span></code></a><ul>
 <li><a class="reference internal" href="#seamm_manager.job_archive.Totals.add"><code class="docutils literal notranslate"><span class="pre">Totals.add()</span></code></a></li>
@@ -4271,7 +4291,7 @@ The installer/updater for SEAMM.</p>
         <li class="right" >
           <a href="modules.html" title="seamm_manager"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="modules.html" >seamm_manager</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager package</a></li> 
       </ul>

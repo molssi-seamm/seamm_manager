@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>History &#8212; SEAMM Manager Step 2026.12.20.1 documentation</title>
+    <title>History &#8212; SEAMM Manager Step 2026.12.23 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/classic.css?v=2bf1fcf8" />
     
-    <script src="_static/documentation_options.js?v=3e5a4ecb"></script>
+    <script src="_static/documentation_options.js?v=8a7b8636"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -29,7 +29,7 @@
         <li class="right" >
           <a href="developer_guide/campaigns/2026-09-27/index.html" title="2026-09-27 – Several SEAMM installations side by side"
              accesskey="P">previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">History</a></li> 
       </ul>
     </div>  
@@ -42,6 +42,19 @@
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading">¶</a></h1>
 <dl class="simple">
+<dt>2026.12.23 – archive-jobs also archives failed and killed jobs</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">seamm-manager</span> <span class="pre">archive-jobs</span></code> now archives the loops of jobs that failed
+(error) or were killed, as well as finished ones. Resuming such a job restores
+its archived iterations first (seamm-exec 2026.12.20 and later); tested with a
+job killed in a serial loop with a nested loop, and one killed in a parallel
+loop: both resumed where they stopped and gave the same results as a run that
+was not interrupted.</p></li>
+<li><p>A killed job is recognized from the datastore: its job_data.json still says
+‘started’, since the job was stopped before it could record its end. Before,
+killed jobs were skipped silently for that reason. Without the datastore, a job
+whose job_data.json says ‘started’ is left alone, as it may be running.</p></li>
+</ul>
+</dd>
 <dt>2026.12.20.1 – Internal: unarchive-job uses the shared code</dt><dd><ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">seamm-manager</span> <span class="pre">unarchive-job</span></code> now restores a job’s archived iterations with
 <code class="docutils literal notranslate"><span class="pre">seamm_util.job_files.unarchive</span></code>, the same code that resuming a job uses,
@@ -651,7 +664,7 @@ plug-ins’ own installers working inside the new environment.</p></li>
         <li class="right" >
           <a href="developer_guide/campaigns/2026-09-27/index.html" title="2026-09-27 – Several SEAMM installations side by side"
              >previous</a> |</li>
-        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">History</a></li> 
       </ul>
     </div>

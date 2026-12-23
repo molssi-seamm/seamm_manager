@@ -4,11 +4,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>seamm_manager.job_archive &#8212; SEAMM Manager Step 2026.12.20.1 documentation</title>
+    <title>seamm_manager.job_archive &#8212; SEAMM Manager Step 2026.12.23 documentation</title>
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/classic.css?v=2bf1fcf8" />
     
-    <script src="../../_static/documentation_options.js?v=3e5a4ecb"></script>
+    <script src="../../_static/documentation_options.js?v=8a7b8636"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     
@@ -24,7 +24,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" accesskey="U">Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.job_archive</a></li> 
       </ul>
@@ -38,13 +38,14 @@
   <h1>Source code for seamm_manager.job_archive</h1><div class="highlight"><pre>
 <span></span><span class="c1"># -*- coding: utf-8 -*-</span>
 
-<span class="sd">"""Archive the iterations of finished jobs' loops, one zip per loop folder.</span>
+<span class="sd">"""Archive the iterations of stopped jobs' loops, one zip per loop folder.</span>
 
 <span class="sd">A loop leaves one folder per iteration, and a long loop leaves hundreds of thousands</span>
-<span class="sd">of small files. Once a job has finished, the iterations of each loop that succeeded</span>
-<span class="sd">are packed into ``&lt;loop folder&gt;/seamm_iterations.zip`` and their folders deleted.</span>
-<span class="sd">The members are paths relative to the loop folder, and every SEAMM reader</span>
-<span class="sd">(``seamm_util.job_files``) shows them as if they were still in that folder.</span>
+<span class="sd">of small files. Once a job has stopped (finished, failed or killed), the iterations of</span>
+<span class="sd">each loop that succeeded are packed into ``&lt;loop folder&gt;/seamm_iterations.zip`` and</span>
+<span class="sd">their folders deleted. The members are paths relative to the loop folder, and every</span>
+<span class="sd">SEAMM reader (``seamm_util.job_files``) shows them as if they were still in that</span>
+<span class="sd">folder.</span>
 
 <span class="sd">The rules (see the design in job-archive-plan.md):</span>
 
@@ -60,6 +61,8 @@
 <span class="sd">* Each path is in one place: a real folder, or the zip of the nearest real folder</span>
 <span class="sd">  above it. Nothing is deleted until the new zip has been checked against the</span>
 <span class="sd">  files it replaces.</span>
+<span class="sd">* A job that failed or was killed can still be resumed: resuming restores its</span>
+<span class="sd">  archived iterations first (seamm-exec 2026.12.20 and later).</span>
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">fcntl</span>
@@ -80,9 +83,12 @@
 <span class="n">PARTIAL</span> <span class="o">=</span> <span class="n">ARCHIVE_NAME</span> <span class="o">+</span> <span class="s2">".partial"</span>
 <span class="n">ITERATION_MARKER</span> <span class="o">=</span> <span class="s2">"iteration.out"</span>
 <span class="n">FAILED_MARKER</span> <span class="o">=</span> <span class="s2">"stderr.out"</span>
-<span class="c1">#: The states of jobs that are archived; jobs that may be resumed (error, killed)</span>
-<span class="c1">#: wait until a resume can unpack them.</span>
-<span class="n">ARCHIVE_STATES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"finished"</span><span class="p">,)</span>
+<span class="c1">#: The states of jobs that are archived. Resuming a job that failed or was killed</span>
+<span class="c1">#: restores its archived iterations first (seamm-exec 2026.12.20 and later).</span>
+<span class="n">ARCHIVE_STATES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"finished"</span><span class="p">,</span> <span class="s2">"error"</span><span class="p">,</span> <span class="s2">"killed"</span><span class="p">)</span>
+<span class="c1">#: The states job_data.json of a killed job may still have: the job was stopped</span>
+<span class="c1">#: before it could record its end, so only the datastore knows it was killed.</span>
+<span class="n">KILLED_JOB_DATA_STATES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"submitted"</span><span class="p">,</span> <span class="s2">"started"</span><span class="p">,</span> <span class="s2">"running"</span><span class="p">)</span>
 <span class="c1">#: A rough compression ratio for the estimate in a dry run (Hydrocarbons: 3.0)</span>
 <span class="n">ESTIMATED_RATIO</span> <span class="o">=</span> <span class="mf">3.0</span>
 
@@ -106,7 +112,8 @@
     <span class="n">tmp</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">add_parser</span><span class="p">(</span>
         <span class="s2">"archive-jobs"</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="p">(</span>
-            <span class="s2">"Pack the successful iterations of finished jobs' loops into one zip "</span>
+            <span class="s2">"Pack the successful iterations of the loops of stopped (finished, "</span>
+            <span class="s2">"failed or killed) jobs into one zip "</span>
             <span class="s2">"per loop folder, and delete their folders once the zip is checked."</span>
         <span class="p">),</span>
     <span class="p">)</span>
@@ -296,15 +303,24 @@
 <div class="viewcode-block" id="why_not_archived">
 <a class="viewcode-back" href="../../api/seamm_manager.html#seamm_manager.job_archive.why_not_archived">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">why_not_archived</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">directory</span><span class="p">,</span> <span class="n">states</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Why a job is left alone, or None if it can be archived."""</span>
+<span class="w">    </span><span class="sd">"""Why a job is left alone, or None if it can be archived.</span>
+
+<span class="sd">    A job is archived when it has stopped: finished, failed (error) or killed, both</span>
+<span class="sd">    in its job_data.json and in the datastore. A killed job's job_data.json may</span>
+<span class="sd">    still say it is running, since the job was stopped before it could record its</span>
+<span class="sd">    end; the datastore's 'killed' is enough for it.</span>
+<span class="sd">    """</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">read_job_data</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"no readable job_data.json"</span>
     <span class="n">state</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"state"</span><span class="p">)</span>
+    <span class="n">stored</span> <span class="o">=</span> <span class="n">states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span> <span class="k">if</span> <span class="n">states</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">stored</span> <span class="o">==</span> <span class="s2">"killed"</span> <span class="ow">and</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">KILLED_JOB_DATA_STATES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ARCHIVE_STATES</span><span class="p">:</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"its state is '</span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">'"</span>
-    <span class="k">if</span> <span class="n">states</span> <span class="ow">and</span> <span class="n">states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ARCHIVE_STATES</span><span class="p">:</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"the datastore says '</span><span class="si">{</span><span class="n">states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">job_id</span><span class="p">)</span><span class="si">}</span><span class="s2">'"</span>
+    <span class="k">if</span> <span class="n">states</span> <span class="ow">and</span> <span class="n">stored</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ARCHIVE_STATES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"the datastore says '</span><span class="si">{</span><span class="n">stored</span><span class="si">}</span><span class="s2">'"</span>
     <span class="k">return</span> <span class="kc">None</span></div>
 
 
@@ -314,7 +330,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">archive_jobs</span><span class="p">(</span>
     <span class="n">jobs_root</span><span class="p">,</span> <span class="n">projects</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">(),</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">report</span><span class="o">=</span><span class="nb">print</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Archive the loops of the finished jobs chosen. Returns 0, or 1 on errors."""</span>
+<span class="w">    </span><span class="sd">"""Archive the loops of the stopped jobs chosen. Returns 0, or 1 on errors."""</span>
     <span class="n">jobs_root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">jobs_root</span><span class="p">)</span>
     <span class="n">directories</span> <span class="o">=</span> <span class="n">find_job_directories</span><span class="p">(</span><span class="n">jobs_root</span><span class="p">,</span> <span class="n">projects</span><span class="o">=</span><span class="n">projects</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="n">jobs</span><span class="p">)</span>
     <span class="n">states</span> <span class="o">=</span> <span class="n">datastore_states</span><span class="p">(</span><span class="n">jobs_root</span><span class="p">)</span>
@@ -344,7 +360,7 @@
     <span class="k">if</span> <span class="n">totals</span><span class="o">.</span><span class="n">n_loops</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s2">"All: </span><span class="si">{</span><span class="n">totals</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">dry_run</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">report</span><span class="p">(</span><span class="s2">"No finished job had loop iterations to archive."</span><span class="p">)</span>
+        <span class="n">report</span><span class="p">(</span><span class="s2">"No stopped job had loop iterations to archive."</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">status</span></div>
 
 
@@ -716,7 +732,7 @@
         <li class="right" >
           <a href="../../py-modindex.html" title="Python Module Index"
              >modules</a> |</li>
-        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.20.1 documentation</a> &#187;</li>
+        <li class="nav-item nav-item-0"><a href="../../index.html">SEAMM Manager Step 2026.12.23 documentation</a> &#187;</li>
           <li class="nav-item nav-item-1"><a href="../index.html" >Module code</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">seamm_manager.job_archive</a></li> 
       </ul>
