@@ -11,13 +11,11 @@ import zipfile
 
 import pytest
 
-from seamm_util.job_files import JobFolder
+from seamm_util.job_archive import ArchiveError, archive_job
+from seamm_util.job_files import ARCHIVE_NAME, JobFolder
 
 from seamm_manager import job_archive
 from seamm_manager.job_archive import (
-    ARCHIVE_NAME,
-    ArchiveError,
-    archive_job,
     archive_jobs,
     parse_ids,
     unarchive_job,

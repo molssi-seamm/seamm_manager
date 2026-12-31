@@ -1,6 +1,11 @@
 =======
 History
 =======
+2026.12.30 -- Internal: the archiving of loops moved to seamm-util
+    * The packing that ``seamm-manager archive-jobs`` does is now in seamm-util, where
+      jobs also use it to archive their own loops when they end. The command works as
+      before.
+
 2026.12.23 -- archive-jobs also archives failed and killed jobs
     * ``seamm-manager archive-jobs`` now archives the loops of jobs that failed
       (error) or were killed, as well as finished ones. Resuming such a job restores
